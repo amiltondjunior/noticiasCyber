@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}📰 NoticiasIA — Feed{% endblock %}
+
+{% block nav_actions %}
+{% if unread_total > 0 %}
+<form method="post" action="/mark-all-read" style="display:inline;">
+    <input type="hidden" name="category" value="{{ cat_filter }}">
+    <button type="submit" class="btn btn-sm">✅ Marcar Tudo como Lido</button>
+</form>
+{% endif %}
+<button class="btn btn-sm" onclick="refreshFeed()" id="refreshBtn">
+    {% if fetching %}<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span>{% else %}🔄{% endif %}
+    Atualizar
+</button>
+<a href="/settings" class="btn btn-sm">⚙️ Configurações</a>
+{% endblock %}
+
+{% block content %}
+<!-- Category Tabs -->
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center;">
+    <a href="/" class="btn btn-sm {% if not cat_filter and not favs_filter %}btn-primary{% endif %}">
+        📰 Todas
+        {% if unread_total > 0 %}<span class="badge badge-count">{{ unread_total }}</span>{% endif %}
+    </a>
+    <a href="/?cat=cybersecurity" class="btn btn-sm {% if cat_filter == 'cybersecurity' %}btn-primary{% endif %}"
+       style="{% if cat_filter == 'cybersecurity' %}background:rgba(34,211,238,0.15);border-color:var(--cyber);color:var(--cyber);{% endif %}">
+        🔒 CyberSecurity
+        {% if unread_cyber > 0 %}<span class="badge badge-count">{{ unread_cyber }}</span>{% endif %}
+    </a>
+    <a href="/?cat=ai" class="btn btn-sm {% if cat_filter == 'ai' %}btn-primary{% endif %}"
+       style="{% if cat_filter == 'ai' %}background:rgba(167,139,250,0.15);border-color:var(--ai);color:var(--ai);{% endif %}">
+        🤖 Inteligência Artificial
+        {% if unread_ai > 0 %}<span class="badge badge-count">{{ unread_ai }}</span>{% endif %}
+    </a>
+    <a href="/?favs=true" class="btn btn-sm {% if favs_filter %}btn-primary{% endif %}"
+       style="{% if favs_filter %}background:rgba(251,191,36,0.15);border-color:var(--warning);color:var(--warning);{% endif %}">
+        ⭐ Favoritos
+    </a>
+
+    <!-- Search -->
+    <form action="/" method="get" style="margin-left:auto;display:flex;gap:6px;">
+        {% if cat_filter %}<input type="hidden" name="cat" value="{{ cat_filter }}">{% endif %}
+        <input type="text" name="search" value="{{ search_query }}" placeholder="Buscar notícias..."
+               style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-primary);
+                      padding:6px 12px;border-radius:8px;font-size:13px;width:220px;">
+        <button type="submit" class="btn btn-sm">🔍</button>
+    </form>
+</div>
+
+{% if fetching %}
+<div style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.3);border-radius:10px;padding:12px 18px;margin-bottom:18px;display:flex;align-items:center;gap:10px;">
+    <span class="spinner"></span>
+    <span style="color:var(--accent);font-size:13px;">Buscando notícias nas fontes RSS...</span>
+</div>
+{% endif %}
+
+<!-- Stats Bar -->
+<div style="display:flex;gap:12px;margin-bottom:20px;font-size:13px;color:var(--text-secondary);">
+    <span>{{ total }} notícia(s)</span>
+    {% if search_query %}<span>· Busca: "{{ search_query }}"</span>{% endif %}
+    {% if source_filter %}<span>· Fonte: {{ source_filter }}</span>{% endif %}
+</div>
+
+<!-- Articles -->
+{% if articles %}
+<div style="display:flex;flex-direction:column;gap:14px;">
+    {% for art in articles %}
+    <article class="card" style="{% if not art.is_read %}border-left:3px solid {% if art.category == 'cybersecurity' %}var(--cyber){% else %}var(--ai){% endif %};{% endif %}"
+             id="art-{{ art.id }}">
+        <div style="display:flex;gap:16px;padding:18px;">
+            <!-- Image -->
+            {% if art.image_url %}
+            <div style="flex-shrink:0;width:120px;height:80px;border-radius:8px;overflow:hidden;background:var(--bg-hover);" class="hide-mobile">
+                <img src="{{ art.image_url }}" alt=""
+                     style="width:100%;height:100%;object-fit:cover;"
+                     onerror="this.parentElement.style.display='none'">
+            </div>
+            {% endif %}
+
+            <!-- Content -->
+            <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                    {% if not art.is_read %}
+                    <span style="background:var(--accent);color:#fff;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:0.5px;">NOVA</span>
+                    {% endif %}
+                    <span class="badge {% if art.category == 'cybersecurity' %}badge-cyber{% else %}badge-ai{% endif %}">
+                        {% if art.category == 'cybersecurity' %}🔒 Security{% else %}🤖 IA{% endif %}
+                    </span>
+                    <span class="text-muted text-sm">{{ art.source_icon }} {{ art.source_name }}</span>
+                    {% if art.published_at %}
+                    <span class="text-muted text-sm">· {{ art.published_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                    {% endif %}
+                </div>
+
+                <a href="{{ art.url }}" target="_blank" rel="noopener"
+                   onclick="markRead({{ art.id }})"
+                   style="color:var(--text-primary);text-decoration:none;font-weight:600;font-size:15px;line-height:1.4;display:block;margin-bottom:6px;">
+                    {{ art.title }}
+                </a>
+
+                {% if art.summary %}
+                <p style="color:var(--text-secondary);font-size:13px;line-height:1.6;margin:0;
+                          display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                    {{ art.summary }}
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- Actions -->
+            <div style="flex-shrink:0;display:flex;flex-direction:column;gap:4px;">
+                <button class="btn-icon" onclick="toggleFav({{ art.id }}, this)" title="Favoritar">
+                    {{ '⭐' if art.is_favorite else '☆' }}
+                </button>
+                {% if not art.is_read %}
+                <button class="btn-icon" onclick="markRead({{ art.id }})" title="Marcar como lido">
+                    👁️
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<div class="pagination">
+    {% if page > 1 %}
+        <a href="?cat={{ cat_filter }}&search={{ search_query }}&page={{ page - 1 }}{% if favs_filter %}&favs=true{% endif %}">← Anterior</a>
+    {% endif %}
+    {% for p in range(1, total_pages + 1) %}
+        {% if p == page %}
+            <span class="active">{{ p }}</span>
+        {% elif p <= 3 or p > total_pages - 2 or (p >= page - 1 and p <= page + 1) %}
+            <a href="?cat={{ cat_filter }}&search={{ search_query }}&page={{ p }}{% if favs_filter %}&favs=true{% endif %}">{{ p }}</a>
+        {% elif p == 4 or p == total_pages - 2 %}
+            <span class="text-muted">...</span>
+        {% endif %}
+    {% endfor %}
+    {% if page < total_pages %}
+        <a href="?cat={{ cat_filter }}&search={{ search_query }}&page={{ page + 1 }}{% if favs_filter %}&favs=true{% endif %}">Próximo →</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div style="text-align:center;padding:60px 20px;color:var(--text-secondary);">
+    <div style="font-size:48px;margin-bottom:16px;">📭</div>
+    <h3 style="margin-bottom:8px;">Nenhuma notícia ainda</h3>
+    {% if fetching %}
+    <p>Uma busca está em andamento. Aguarde alguns instantes.</p>
+    <button class="btn btn-primary" style="margin-top:16px;" onclick="location.reload()">🔄 Recarregar</button>
+    {% else %}
+    <p>As notícias serão carregadas automaticamente em breve.</p>
+    <button class="btn btn-primary" style="margin-top:16px;" onclick="refreshFeed()">🔄 Buscar Agora</button>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Notification schedule info -->
+<div style="margin-top:32px;padding:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+            <span style="font-size:13px;color:var(--text-secondary);">
+                🔔 Notificações:
+                {% for s in schedules %}
+                    {% if s.enabled %}
+                        <strong style="color:var(--accent);">{{ s.time }}</strong>{{ " · " if not loop.last }}
+                    {% endif %}
+                {% endfor %}
+            </span>
+        </div>
+        <a href="/settings" class="btn btn-sm" style="font-size:11px;">Alterar horários</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function markRead(id) {
+    await fetch('/mark-read/' + id, {method: 'POST'});
+    const el = document.getElementById('art-' + id);
+    if (el) {
+        el.style.borderLeft = '1px solid var(--border)';
+        const nova = el.querySelector('[style*="NOVA"]');
+        if (nova) nova.remove();
+    }
+}
+
+async function toggleFav(id, btn) {
+    const r = await fetch('/favorite/' + id, {method: 'POST'});
+    const data = await r.json();
+    btn.textContent = data.is_favorite ? '⭐' : '☆';
+}
+
+async function refreshFeed() {
+    const btn = document.getElementById('refreshBtn');
+    btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> Atualizando...';
+    btn.disabled = true;
+    await fetch('/api/fetch');
+    setTimeout(() => location.reload(), 3000);
+}
+
+{% if fetching %}
+setTimeout(() => location.reload(), 10000);
+{% endif %}
+</script>
+{% endblock %}

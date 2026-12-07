@@ -1,0 +1,66 @@
+dashboard:
+  host: "127.0.0.1"
+  port: 8500
+
+fetch_interval_minutes: 30
+
+notification:
+  enabled: true
+  schedules:
+    - time: "09:00"
+      enabled: true
+    - time: "18:00"
+      enabled: false
+
+feeds:
+  cybersecurity:
+    - name: "The Hacker News"
+      url: "https://feeds.feedburner.com/TheHackersNews"
+      icon: "🔓"
+    - name: "BleepingComputer"
+      url: "https://www.bleepingcomputer.com/feed/"
+      icon: "💻"
+    - name: "Krebs on Security"
+      url: "https://krebsonsecurity.com/feed/"
+      icon: "🔐"
+    - name: "Dark Reading"
+      url: "https://www.darkreading.com/rss.xml"
+      icon: "🌑"
+    - name: "SecurityWeek"
+      url: "https://www.securityweek.com/feed/"
+      icon: "🛡️"
+    - name: "CISA Alerts"
+      url: "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+      icon: "🏛️"
+    - name: "Naked Security (Sophos)"
+      url: "https://nakedsecurity.sophos.com/feed/"
+      icon: "👁️"
+    - name: "Threatpost"
+      url: "https://threatpost.com/feed/"
+      icon: "⚠️"
+
+  ai:
+    - name: "MIT Technology Review - AI"
+      url: "https://www.technologyreview.com/feed/"
+      icon: "🎓"
+    - name: "The Verge - AI"
+      url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+      icon: "🔺"
+    - name: "Ars Technica - AI"
+      url: "https://feeds.arstechnica.com/arstechnica/technology-lab"
+      icon: "🔬"
+    - name: "VentureBeat - AI"
+      url: "https://venturebeat.com/category/ai/feed/"
+      icon: "📊"
+    - name: "AI News"
+      url: "https://www.artificialintelligence-news.com/feed/"
+      icon: "🤖"
+    - name: "Google AI Blog"
+      url: "https://blog.google/technology/ai/rss/"
+      icon: "🔍"
+    - name: "OpenAI Blog"
+      url: "https://openai.com/blog/rss.xml"
+      icon: "🧠"
+    - name: "Hugging Face Blog"
+      url: "https://huggingface.co/blog/feed.xml"
+      icon: "🤗"

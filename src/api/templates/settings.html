@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}⚙️ Configurações — NoticiasIA{% endblock %}
+
+{% block nav_actions %}
+<a href="/" class="btn btn-sm">← Voltar ao Feed</a>
+{% endblock %}
+
+{% block content %}
+<h1 style="font-size:24px;margin-bottom:24px;">⚙️ Configurações</h1>
+
+<!-- Notification Schedules -->
+<div class="card" style="padding:24px;margin-bottom:24px;">
+    <h2 style="font-size:18px;margin-bottom:4px;">🔔 Horários de Notificação</h2>
+    <p class="text-muted text-sm" style="margin-bottom:20px;">
+        Receba um resumo diário das notícias nos horários escolhidos. Adicione quantos quiser.
+    </p>
+
+    <form method="post" action="/settings/schedules" id="schedForm">
+        <div id="schedList" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+            {% for s in config.notification.schedules %}
+            <div class="sched-row" style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg-primary);border-radius:10px;border:1px solid var(--border);">
+                <input type="time" name="time" value="{{ s.time }}"
+                       style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-primary);
+                              padding:8px 12px;border-radius:8px;font-size:16px;cursor:pointer;">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+                    <input type="checkbox" name="enabled" value="{{ loop.index0 }}"
+                           {% if s.enabled %}checked{% endif %}
+                           style="width:18px;height:18px;accent-color:var(--accent);">
+                    Ativo
+                </label>
+                <button type="button" onclick="this.closest('.sched-row').remove()" class="btn btn-sm"
+                        style="margin-left:auto;color:var(--danger);border-color:var(--danger);">✕ Remover</button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;">
+            <button type="button" onclick="addSchedule()" class="btn btn-sm">+ Adicionar Horário</button>
+            <button type="submit" class="btn btn-primary">💾 Salvar Horários</button>
+        </div>
+    </form>
+</div>
+
+<!-- Feed Sources -->
+<div class="card" style="padding:24px;margin-bottom:24px;">
+    <h2 style="font-size:18px;margin-bottom:4px;">📡 Fontes de Notícias</h2>
+    <p class="text-muted text-sm" style="margin-bottom:20px;">
+        RSS feeds configurados para buscar notícias automaticamente.
+    </p>
+
+    {% for category, feeds in config.feeds.items() %}
+    <div style="margin-bottom:20px;">
+        <h3 style="font-size:14px;text-transform:uppercase;letter-spacing:0.5px;color:{% if category == 'cybersecurity' %}var(--cyber){% else %}var(--ai){% endif %};margin-bottom:10px;">
+            {% if category == 'cybersecurity' %}🔒 CyberSecurity{% else %}🤖 Inteligência Artificial{% endif %}
+        </h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:10px;">
+            {% for feed in feeds %}
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg-primary);border-radius:10px;border:1px solid var(--border);">
+                <span style="font-size:20px;">{{ feed.icon }}</span>
+                <div>
+                    <div style="font-weight:600;font-size:13px;">{{ feed.name }}</div>
+                    <div class="text-muted text-sm" style="word-break:break-all;">
+                        {% set source = sources | selectattr('name', 'equalto', feed.name) | first %}
+                        {% if source %}{{ source.count }} artigos{% else %}Sem artigos ainda{% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Info -->
+<div class="card" style="padding:24px;">
+    <h2 style="font-size:18px;margin-bottom:4px;">ℹ️ Como Funciona</h2>
+    <p class="text-muted" style="font-size:14px;line-height:1.8;">
+        O NoticiasIA busca notícias automaticamente a cada <strong style="color:var(--text-primary);">{{ config.fetch_interval_minutes }} minutos</strong>
+        de {{ config.feeds.values() | map('length') | sum }} fontes RSS confiáveis.<br>
+        Nos horários configurados acima, você recebe uma <strong style="color:var(--text-primary);">notificação no desktop</strong>
+        com o resumo das notícias do dia.<br>
+        Enquanto o servidor estiver rodando, o monitoramento é <strong style="color:var(--text-primary);">100% automático</strong>.
+    </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addSchedule() {
+    const list = document.getElementById('schedList');
+    const idx = list.children.length;
+    const row = document.createElement('div');
+    row.className = 'sched-row';
+    row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg-primary);border-radius:10px;border:1px solid var(--border);';
+    row.innerHTML = `
+        <input type="time" name="time" value="09:00"
+               style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-primary);
+                      padding:8px 12px;border-radius:8px;font-size:16px;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+            <input type="checkbox" name="enabled" value="${idx}" checked
+                   style="width:18px;height:18px;accent-color:var(--accent);">
+            Ativo
+        </label>
+        <button type="button" onclick="this.closest('.sched-row').remove()" class="btn btn-sm"
+                style="margin-left:auto;color:var(--danger);border-color:var(--danger);">✕ Remover</button>
+    `;
+    list.appendChild(row);
+}
+</script>
+{% endblock %}
